@@ -12,6 +12,7 @@
     "test:browser": "node tests/browser-check.mjs"
   },
   "dependencies": {
+    "chrome": "^0.1.0",
     "jszip": "^3.10.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
