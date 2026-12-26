@@ -4,7 +4,7 @@ ChatGPT에서 내가 쓴 질문을 Chrome 사이드 패널에서 검색하고 �
 
 [개인정보 처리방침](PRIVACY.md) · [문의하기](https://github.com/betterthanhajin/rewind/issues)
 
-**버전에 따라 질문 저장 방식이 다릅니다.** 이 저장소의 0.5.2는 패널을 닫아도 질문을 자동으로 저장하며, 패널을 열면 Chrome 방문 기록에서 ChatGPT 대화를 찾습니다. 0.12.0은 동의한 뒤에만 질문을 읽고 암호화해 저장합니다. 설치한 버전은 `chrome://extensions`에서 확인할 수 있습니다.
+**버전에 따라 질문 저장 방식이 다릅니다.** 이 저장소의 0.5.2는 패널을 닫아도 질문을 자동으로 저장하며, 패널을 열면 Chrome 방문 기록에서 ChatGPT 대화를 찾습니다. 0.12.0부터는 동의한 뒤에만 질문을 읽고 암호화해 저장합니다. 설치한 버전은 `chrome://extensions`에서 확인할 수 있습니다.
 
 <details>
 <summary>React와 Vite 개발 환경 안내 (영문)</summary>
