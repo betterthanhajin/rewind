@@ -1,4 +1,4 @@
-import { conversationPath } from './conversations';
+import { conversationPath, conversationUrl } from './conversations';
 
 export type HistoryConversation = {
   id: string;
@@ -19,8 +19,8 @@ export async function getChatGPTHistory(): Promise<HistoryConversation[]> {
     const lastVisitTime = item.lastVisitTime ?? 0;
     if ((map.get(id)?.lastVisitTime ?? -1) > lastVisitTime) continue;
     map.set(id, {
-      id, url: item.url, lastVisitTime,
-      title: item.title?.replace(/\s*[-|]\s*ChatGPT.*$/i, '').trim() || 'ChatGPT conversation',
+      id, url: conversationUrl(item.url, id), lastVisitTime,
+      title: item.title?.replace(/\s*[-|]\s*ChatGPT.*$/i, '').trim() || '제목 없는 대화',
     });
   }
   return [...map.values()].sort((a, b) => b.lastVisitTime - a.lastVisitTime);

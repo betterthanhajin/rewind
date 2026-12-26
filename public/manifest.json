@@ -1,23 +1,28 @@
 {
   "manifest_version": 3,
   "name": "Rewind",
-  "version": "0.5.2",
-  "description": "Jump back to important moments in your ChatGPT conversations.",
+  "version": "0.12.3",
+  "description": "동의하면 패널을 닫아도 ChatGPT에서 본 내 질문과 대화 제목, 주소를 이 기기에 자동으로 암호화해 저장해요. 질문을 검색하고 고정해 원문으로 돌아가세요.",
   "permissions": [
     "sidePanel",
-    "tabs",
-    "storage",
-    "history"
+    "storage"
   ],
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://chat.openai.com/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "action": {
-    "default_title": "Open Rewind"
+    "default_title": "Rewind 열기",
+    "default_icon": {
+      "16": "icons/rewind-16.png",
+      "32": "icons/rewind-32.png",
+      "48": "icons/rewind-48.png",
+      "128": "icons/rewind-128.png"
+    }
   },
   "side_panel": {
     "default_path": "index.html"
@@ -33,5 +38,15 @@
       ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "minimum_chrome_version": "116",
+  "optional_permissions": [
+    "history"
+  ],
+  "icons": {
+    "16": "icons/rewind-16.png",
+    "32": "icons/rewind-32.png",
+    "48": "icons/rewind-48.png",
+    "128": "icons/rewind-128.png"
+  }
 }

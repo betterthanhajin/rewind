@@ -1,0 +1,11 @@
+Rewind has a Korean interface. There is no Rewind login, subscription or API key. Use a desktop Chrome test profile and a disposable ChatGPT conversation you can access. No developer credentials are needed. After opt-in, Rewind encrypts questions, titles and URLs in the current Chrome profile even with the panel closed. Anyone using this profile can read them in Rewind. Do not use private data.
+
+1. Open a saved conversation on chatgpt.com with at least two text questions. If the tab was open during installation, reload it. Click Rewind in the Extensions menu. Choose 동의하지 않기 to decline. No questions appear. Choose 동의 내용 보기, then 동의하고 시작 to opt in. The panel lists questions under 현재 대화.
+2. Click the pin next to a question. Set 별명 to "Book launch", 메모 to "Check RSVP", 폴더 to "Work" and 태그 to "Books, QA". Click 고정하기.
+3. Search for RSVP and click the result. The original question should scroll into view. Clear the search and filter by Work and QA. Click 내보내기 to save selected questions as Markdown.
+4. In 설정, choose 백업 파일 저장. Set and confirm a test passphrase of at least 12 characters and choose 암호화하여 저장. Use 파일 불러오기 and 잠금 해제 to check the restore preview. On the original profile existing records are skipped. On a fresh profile opt in, then click 복원하기 to add them.
+5. Optional history access is off by default. In 설정, choose 방문 기록 연결, then deny or grant access. Saved-question search works without history. When enabled, recent unindexed ChatGPT conversations appear under 최근 방문. Choose 연결 해제 to disconnect.
+
+6. Choose 설정 > 동의 철회 to stop automatic storage and disconnect history. Saved data stays on the device. Select 이 기기 기록 삭제 > 모두 삭제 to erase Rewind records from the test profile.
+
+Remove the extension from the test profile and delete downloaded test files after review.

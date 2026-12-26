@@ -1,212 +1,168 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Settings } from './Settings';
+import { PinDialog, type EditTarget } from './Dialogs';
+import { GroupedPins, PinLabels } from './GroupedPins';
+import { Section } from './Section';
+import { Icon } from './Icon';
+import { recentVisits, type Conversation } from './lib/conversations';
+import { pinChoices, pinIndex, pinKey, searchLibrary, type ResolvedPin } from './lib/pins';
+import { useHistory } from './useHistory';
+import { useLibrary } from './useLibrary';
 import './App.css';
-import { getChatGPTHistory, type HistoryConversation } from './lib/chatHistory';
-import { conversationPath, readConversations, recentVisits, searchConversations, STORAGE_PREFIX,
-  type Conversation, type OutlineItem } from './lib/conversations';
 
-const getCurrentTab = async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-const createPendingJump = (conversationId: string, item: OutlineItem) => ({ conversationId, item, createdAt: Date.now() });
-const formatDate = (time: number) => Number.isFinite(time) && time > 0
-  ? new Intl.DateTimeFormat('ko-KR', { month: 'short', day: 'numeric' }).format(time) : '';
+const date = new Intl.DateTimeFormat('ko-KR', { month: 'short', day: 'numeric' });
+const formatDate = (time: number) => Number.isFinite(time) && time > 0 ? date.format(time) : '';
+const chatTitle = (title: string) => title === 'ChatGPT conversation' ? '제목 없는 대화' : title;
 
-function App() {
-  const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null);
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [historyConversations, setHistoryConversations] = useState<HistoryConversation[]>([]);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [notice, setNotice] = useState('');
-  const [now, setNow] = useState(() => Date.now());
-  const requestId = useRef(0);
-
-  const refreshConversations = useCallback(async () => {
-    try { setConversations(readConversations(await chrome.storage.local.get(null))); }
-    catch { setNotice('저장된 대화를 읽지 못했습니다. Rewind를 다시 열어주세요.'); }
-  }, []);
-
-  const refreshHistory = useCallback(async () => {
-    try {
-      setHistoryConversations(await getChatGPTHistory());
-      setNow(Date.now());
-    } catch { setNotice('방문 기록을 읽지 못했습니다. 확장 프로그램의 history 권한을 확인해주세요.'); }
-  }, []);
-
-  const refreshCurrentConversation = useCallback(async () => {
-    const request = ++requestId.current;
-    try {
-      const tab = await getCurrentTab();
-      const id = conversationPath(tab?.url ?? '');
-      if (tab?.id == null || !id) {
-        if (request === requestId.current) setCurrentConversation(null);
-        return;
-      }
-      const response = await chrome.tabs.sendMessage(tab.id, { type: 'rewind:get-outline' });
-      const active = await getCurrentTab();
-      if (request !== requestId.current || active?.id !== tab.id || conversationPath(active.url ?? '') !== id) return;
-      setCurrentConversation(response?.conversation?.id === id ? response.conversation : null);
-    } catch {
-      if (request === requestId.current) setCurrentConversation(null);
-    } finally {
-      if (request === requestId.current) setLoading(false);
-    }
-  }, []);
-
+function SearchBar({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const refreshAll = () => {
-      void refreshCurrentConversation();
-      void refreshConversations();
-      void refreshHistory();
+    const focus = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey ||
+        event.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      input.current?.focus();
     };
-    const timer = window.setTimeout(refreshAll, 0);
-    const clock = window.setInterval(() => { void refreshHistory(); }, 60000);
-    const onMessage = (message: { type?: string; success?: boolean; reason?: string }) => {
-      if (message.type === 'rewind:outline-updated') {
-        void refreshCurrentConversation();
-        void refreshConversations();
-      }
-      if (message.type === 'rewind:jump-result') {
-        setNotice(message.success ? '' : '질문 위치를 찾지 못했습니다. 대화 로딩이 끝난 뒤 다시 눌러주세요.');
-      }
-    };
-    const onStorage = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area === 'local' && Object.keys(changes).some(key => key.startsWith(STORAGE_PREFIX))) {
-        void refreshConversations();
-      }
-    };
-    const onActivated = () => { setCurrentConversation(null); refreshAll(); };
-    const onUpdated = (_tabId: number, change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => {
-      if (tab.active && (change.url || change.status === 'complete')) {
-        if (change.url) setCurrentConversation(null);
-        refreshAll();
-      }
-    };
-    chrome.runtime.onMessage.addListener(onMessage);
-    chrome.storage.onChanged.addListener(onStorage);
-    chrome.tabs.onActivated.addListener(onActivated);
-    chrome.tabs.onUpdated.addListener(onUpdated);
-    chrome.history.onVisited.addListener(refreshHistory);
-    const invalidateRequests = () => { requestId.current += 1; };
-    return () => {
-      invalidateRequests();
-      window.clearTimeout(timer);
-      window.clearInterval(clock);
-      chrome.runtime.onMessage.removeListener(onMessage);
-      chrome.storage.onChanged.removeListener(onStorage);
-      chrome.tabs.onActivated.removeListener(onActivated);
-      chrome.tabs.onUpdated.removeListener(onUpdated);
-      chrome.history.onVisited.removeListener(refreshHistory);
-    };
-  }, [refreshCurrentConversation, refreshConversations, refreshHistory]);
-
-  const openConversation = async (conversation: { id: string; url: string }, item?: OutlineItem | null) => {
-    setNotice('');
-    const id = conversationPath(conversation.url);
-    if (!id || id !== conversation.id) {
-      setNotice('유효한 대화 주소가 없습니다.');
-      return;
-    }
-    let pendingKey: string | null = null;
-    try {
-      const tab = await getCurrentTab();
-      if (tab?.id == null) throw new Error('No active tab');
-      pendingKey = `rewind:pending-jump:${tab.id}`;
-      if (item && conversationPath(tab.url ?? '') === id) {
-        const response = await chrome.tabs.sendMessage(tab.id, {
-          type: 'rewind:scroll-to', conversationId: id, item,
-        });
-        if (!response?.success) setNotice('질문 위치를 찾지 못했습니다. 대화 로딩이 끝난 뒤 다시 눌러주세요.');
-        return;
-      }
-      if (item) {
-        await chrome.storage.local.set({ [pendingKey]: createPendingJump(id, item) });
-      } else {
-        await chrome.storage.local.remove(pendingKey);
-      }
-      await chrome.tabs.update(tab.id, { url: conversation.url });
-    } catch {
-      if (pendingKey) await chrome.storage.local.remove(pendingKey).catch(() => {});
-      setNotice('이동하지 못했습니다. 확장을 업데이트했다면 ChatGPT 탭을 새로고침해주세요.');
-    }
-  };
-
-  const keyword = search.trim();
-  const searchResults = useMemo(() => searchConversations(conversations, search), [conversations, search]);
-  const indexedIds = useMemo(() => new Set(conversations.map(c => c.id)), [conversations]);
-  const unindexed = useMemo(() => historyConversations.filter(c => !indexedIds.has(c.id)), [historyConversations, indexedIds]);
-  const unindexedSearchResults = useMemo(() => keyword
-    ? unindexed.filter(c => c.title.toLocaleLowerCase().includes(keyword.toLocaleLowerCase())) : [], [unindexed, keyword]);
-  const recent = useMemo(() => recentVisits(unindexed, now), [unindexed, now]);
-  const otherConversations = conversations.filter(c => c.id !== currentConversation?.id);
-  const totalQuestions = conversations.reduce((total, c) => total + c.items.length, 0);
-
-  if (loading) return <main className="rewind"><div className="status">Loading Rewind...</div></main>;
-
-  return <main className="rewind">
-    <header><div className="logo"><span className="logo-icon">↩</span><div>
-      <h1>Rewind</h1><p>Find what you already discussed.</p>
-    </div></div></header>
-    <input className="search" type="search" aria-label="Search your memory" placeholder="Search your memory..."
-      value={search} onChange={event => setSearch(event.target.value)} />
-    <div className="stats">
-      <div className="stat"><strong>{conversations.length}</strong><span>conversations</span></div>
-      <div className="stat"><strong>{totalQuestions}</strong><span>questions</span></div>
-    </div>
-    {notice && <div className="notice" role="status">{notice}</div>}
-    {keyword ? <>
-      <div className="section-heading"><span>SEARCH RESULTS</span><span>{searchResults.length + unindexedSearchResults.length}</span></div>
-      {searchResults.length > 0 && <>
-        <div className="search-group-title">✓ INDEXED</div>
-        <section className="results">{searchResults.map(({ conversation, item }) =>
-          <button key={`${conversation.id}:${item?.id ?? 'title'}`} type="button" className="search-result"
-            onClick={() => void openConversation(conversation, item)}>
-            <span className="result-chat">{conversation.title}</span>
-            <span className="result-text">{item?.title ?? conversation.title}</span>
-            <span className="open-to-index">{item ? '질문으로 이동 →' : '대화 제목 일치 · 대화 열기 →'}</span>
-            <span className="result-date">{formatDate(conversation.updatedAt)}</span>
-          </button>)}</section>
-      </>}
-      {unindexedSearchResults.length > 0 && <>
-        <div className="search-group-title unindexed-title">○ NOT INDEXED YET</div>
-        <section className="results">{unindexedSearchResults.map(conversation =>
-          <button key={conversation.id} type="button" className="search-result unindexed-result"
-            onClick={() => void openConversation(conversation)}>
-            <span className="result-chat">과거 ChatGPT 대화</span>
-            <span className="result-text">{conversation.title}</span>
-            <span className="open-to-index">열어서 Rewind에 기억시키기 →</span>
-            <span className="result-date">{formatDate(conversation.lastVisitTime)}</span>
-          </button>)}</section>
-      </>}
-      {!searchResults.length && !unindexedSearchResults.length && <div className="empty">검색 결과가 없습니다.</div>}
-    </> : <>
-      <div className="section-heading"><span>THIS CONVERSATION</span><span>{currentConversation?.items.length ?? 0}</span></div>
-      <section className="outline">{currentConversation?.items.map(item =>
-        <button key={item.id} type="button" className="message" onClick={() => void openConversation(currentConversation, item)}>
-          <span className="number">{item.index}</span><span className="title">{item.title}</span>
-        </button>)}
-        {!currentConversation?.items.length && <div className="empty">아직 저장된 질문이 없습니다.</div>}
-      </section>
-      <div className="section-heading indexed-heading"><span>INDEXED</span><span>{otherConversations.length}</span></div>
-      <section className="conversation-list">{otherConversations.map(conversation =>
-        <button key={conversation.id} type="button" className="conversation-card" onClick={() => void openConversation(conversation)}>
-          <span className="memory-state">✓</span>
-          <div className="conversation-main"><span className="conversation-title">{conversation.title}</span>
-            <span className="conversation-meta">{conversation.items.length} questions</span></div>
-          <span className="conversation-date">{formatDate(conversation.updatedAt)}</span>
-        </button>)}
-        {!otherConversations.length && <div className="empty">아직 다른 대화를 기억하지 않았습니다.</div>}
-      </section>
-      <div className="section-heading indexed-heading"><span>RECENTLY VISITED · 7 DAYS</span><span>{recent.length}</span></div>
-      <section className="conversation-list">{recent.map(conversation =>
-        <button key={conversation.id} type="button" className="conversation-card unindexed" onClick={() => void openConversation(conversation)}>
-          <span className="memory-state">○</span>
-          <div className="conversation-main"><span className="conversation-title">{conversation.title}</span>
-            <span className="conversation-meta">Open to index</span></div>
-          <span className="conversation-date">{formatDate(conversation.lastVisitTime)}</span>
-        </button>)}
-        {!recent.length && <div className="empty">최근 7일간 추가로 인덱싱할 대화가 없습니다.</div>}
-      </section>
-    </>}
-  </main>;
+    window.addEventListener('keydown', focus);
+    return () => window.removeEventListener('keydown', focus);
+  }, []);
+  return <div className="search">
+    <Icon name="search" />
+    <input ref={input} type="search" aria-label="질문, 메모, 별명, 대화 제목, 폴더, 태그 검색" placeholder="질문, 메모, 별명, 태그 검색"
+      value={value} onChange={event => onChange(event.target.value)} />
+    {value ? <button className="icon" aria-label="검색어 지우기" onClick={() => { onChange(''); input.current?.focus(); }}>
+      <Icon name="close" size={16} /></button> : <kbd>/</kbd>}
+  </div>;
 }
 
-export default App;
+function Match({ text, keyword }: { text: string; keyword: string }) {
+  text = text.normalize();
+  const index = text.toLocaleLowerCase().indexOf(keyword.toLocaleLowerCase());
+  if (index < 0) return text;
+  const start = Math.max(0, index - 24);
+  return <>{start > 0 && '…'}{text.slice(start, index)}<mark>{text.slice(index, index + keyword.length)}</mark>
+    {text.slice(index + keyword.length, index + keyword.length + 70)}</>;
+}
+
+export default function App() {
+  const { currentConversation: current, conversations, pins, loading, notice, setNotice,
+    openConversation, refreshConversations } = useLibrary();
+  const history = useHistory();
+  const [search, setSearch] = useState('');
+  const [edit, setEdit] = useState<EditTarget | null>(null);
+  const [settings, setSettings] = useState(false);
+  const keyword = search.trim().normalize();
+  const pinned = useMemo(() => pinIndex(conversations, pins), [conversations, pins]);
+  const pinList = useMemo(() => [...pinned.values()], [pinned]);
+  const choices = useMemo(() => pinChoices(pinList), [pinList]);
+  const results = useMemo(() => searchLibrary(conversations, pinned, keyword), [conversations, pinned, keyword]);
+  const indexedIds = useMemo(() => new Set(conversations.map(c => c.id)), [conversations]);
+  const unindexed = useMemo(() => history.visits.filter(c => !indexedIds.has(c.id)), [history.visits, indexedIds]);
+  const titleHits = keyword ? unindexed.filter(c => c.title.normalize().toLocaleLowerCase().includes(keyword.toLocaleLowerCase())) : [];
+  const recent = useMemo(() => recentVisits(unindexed, history.now), [unindexed, history.now]);
+  const others = conversations.filter(c => c.id !== current?.id);
+  const total = conversations.reduce((n, c) => n + c.items.length, 0);
+
+  const pinButton = ({ conversation, item, pin }: EditTarget) => {
+    if (!pin && item.id.startsWith('fallback-text-')) return null;
+    const action = pin ? '고정 편집' : '질문 고정';
+    return <button className={pin ? 'icon pin active' : 'icon pin'} title={action}
+      aria-label={action + ' · ' + (pin?.alias || item.title)}
+      onClick={() => setEdit({ conversation, item, pin })}>
+      <Icon name="pin" filled={!!pin} />
+    </button>;
+  };
+
+  const notePreview = (pin: ResolvedPin) => {
+    if (!pin.note) return null;
+    const matches = keyword && pin.note.normalize().toLocaleLowerCase().includes(keyword.toLocaleLowerCase());
+    return <button className="note-preview" title="메모 편집"
+      onClick={() => setEdit({ conversation: pin, item: pin.item, pin, focusNote: true })}>
+      <Icon name="note" size={15} />
+      <span className="clamp">{matches ? <Match text={pin.note} keyword={keyword} /> : pin.note.slice(0, 180)}</span>
+    </button>;
+  };
+
+  const conversationRow = (chat: Pick<Conversation, 'id' | 'title' | 'url'>, time: number, count?: number) =>
+    <button key={chat.id} className={'conversation-card' + (count == null ? ' unindexed' : '')}
+      onClick={() => void openConversation(chat)}>
+      <Icon name={count == null ? 'history' : 'chat'} size={16} />
+      <span className="truncate">{chatTitle(chat.title)}</span>
+      <small>{count != null && `질문 ${count}개 · `}{formatDate(time)}</small>
+    </button>;
+
+  return <main>
+    <header>
+      <div className="brand">
+        <img src="/icons/rewind-48.png" width="29" height="29" alt="" />
+        <h1>Rewind</h1>
+        <span className="stats">대화 {conversations.length}개 · 질문 {total}개</span>
+        <button className="icon" aria-label="설정" title="설정" onClick={() => setSettings(true)}><Icon name="settings" size={20} /></button>
+      </div>
+      <SearchBar value={search} onChange={setSearch} />
+    </header>
+    {notice && <div role="status" className="notice">{notice}
+      <button className="icon" aria-label="안내 닫기" onClick={() => setNotice('')}><Icon name="close" size={15} /></button>
+    </div>}
+    {loading ? <p className="empty">질문을 불러오고 있어요.</p> : keyword ? <section className="search-results">
+      <h2>검색 결과 <span className="count">{results.length + titleHits.length}</span></h2>
+      {results.map(({ conversation, item }) => {
+        const key = item ? pinKey(conversation.id, item.id) : conversation.id;
+        const pin = pinned.get(key);
+        return <div className="row result" key={key}>
+          <button className="search-result" onClick={() => void openConversation(conversation, item)}>
+            {pin?.alias && <strong><Match text={pin.alias} keyword={keyword} /></strong>}
+            <span className="clamp"><Match text={item?.text ?? chatTitle(conversation.title)} keyword={keyword} /></span>
+            {pin && <PinLabels pin={pin} />}
+            <small className="truncate">{item ? chatTitle(conversation.title) : '대화 제목 일치'} · {formatDate(conversation.updatedAt)}</small>
+          </button>
+          {item && pinButton({ conversation, item, pin })}
+          {pin && notePreview(pin)}
+        </div>;
+      })}
+      {titleHits.length > 0 && <h3>방문 기록</h3>}
+      {titleHits.map(chat => conversationRow(chat, chat.lastVisitTime))}
+      {!results.length && !titleHits.length && <p className="empty">검색 결과가 없어요.</p>}
+    </section> : <>
+      {pinned.size > 0 && <GroupedPins pins={pinList} choices={choices}>{pin =>
+          <div key={pin.key} className="row pinned">
+            <button className="destination" onClick={() => void openConversation(pin, pin.item)} title={pin.item.text}>
+              <strong className="clamp">{pin.alias || pin.item.title}</strong>
+              {pin.alias && <span className="truncate">{pin.item.title}</span>}
+              <PinLabels pin={pin} />
+              <small className="truncate"><Icon name="chat" size={13} />{chatTitle(pin.title)}</small>
+            </button>
+            {pinButton({ conversation: pin, item: pin.item, pin })}
+            {notePreview(pin)}
+          </div>}</GroupedPins>}
+      <Section title="현재 대화" count={current?.items.length ?? 0}>
+        {current?.items.length ? <div className="outline">
+          {current.items.map(item => {
+            const pin = pinned.get(pinKey(current.id, item.id));
+            return <div key={item.id} className="row question">
+              <button className="message" onClick={() => void openConversation(current, item)} title={item.text}>
+                <span className="number">{item.index}</span><span className="clamp">{item.title}</span>
+              </button>
+              {pinButton({ conversation: current, item, pin })}
+            </div>;
+          })}
+          {!pinned.size && <p className="hint">질문 옆의 핀을 눌러 별명과 메모를 남겨 보세요.</p>}
+        </div> : <div className="start">
+          <strong>다시 보고 싶은 질문을 고정해 보세요.</strong>
+          <p>ChatGPT 대화를 열면 여기에 질문이 보여요. 질문 옆의 핀을 누르면 별명과 메모를 남길 수 있어요.</p>
+          <a className="secondary" href="https://chatgpt.com/" target="_blank" rel="noreferrer">ChatGPT 열기 <Icon name="arrow" size={14} /></a>
+        </div>}
+      </Section>
+      {others.length > 0 && <Section title="저장한 대화" count={others.length}>
+        {others.map(chat => conversationRow(chat, chat.updatedAt, chat.items.length))}
+      </Section>}
+      {history.connected && <Section title="최근 방문" count={recent.length} meta="최근 7일">
+        {recent.map(chat => conversationRow(chat, chat.lastVisitTime))}
+        {!recent.length && <p className="empty">최근 7일간 방문한 대화를 모두 저장했어요.</p>}
+      </Section>}
+      <footer><Icon name="lock" size={13} />이 Chrome 프로필에만 저장해요.</footer>
+    </>}
+    {edit && <PinDialog target={edit} choices={choices} onClose={() => setEdit(null)} refresh={refreshConversations} />}
+    {settings && <Settings history={history} refresh={refreshConversations} onClose={() => setSettings(false)} />}
+  </main>;
+}
