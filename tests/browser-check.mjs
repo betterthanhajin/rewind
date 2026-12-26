@@ -432,8 +432,17 @@ try {
     const original = await page.evaluate(()=>window.data);
     await input.setInputFiles({name:'truncated.json',mimeType:'application/json',buffer:Buffer.from([0xe0,0x90])});
     await page.getByRole('alert').filter({hasText:'JSON'}).waitFor();
-    await input.setInputFiles({name:'large.json',mimeType:'application/json',buffer:Buffer.alloc(16*1024*1024+1)});
-    await page.getByRole('alert').filter({hasText:'16MB'}).waitFor();
+    // Let Chrome read the file directly. Copying 16 MB over the Playwright
+    // connection can exhaust the timeout before the upload handler even runs.
+    const temp = fs.mkdtempSync(path.join(root, '.rewind-upload-'));
+    try {
+      const large = path.join(temp, 'large.json');
+      fs.writeFileSync(large, Buffer.alloc(16*1024*1024+1));
+      await input.setInputFiles(large);
+      await page.getByRole('alert').filter({hasText:'16MB'}).waitFor();
+    } finally {
+      fs.rmSync(temp, {recursive:true, force:true});
+    }
     assert.deepEqual(await page.evaluate(()=>window.data),original);
     await selectFile();
     await page.getByText('질문 0개 · 고정 2개',{exact:true}).waitFor();

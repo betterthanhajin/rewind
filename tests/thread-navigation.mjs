@@ -128,4 +128,64 @@ export async function checkThreads(check, contentPage) {
     assert.equal(top, stopped);
     await context.close();
   });
+
+// The first question stays mounted, but a late layout update pushes it
+  // outside the scrolling region after the initial highlight.
+  const layout = `<!doctype html>
+    <div class="thread-scroll-container" id="thread" style="height:400px;overflow:auto;overflow-anchor:none">
+      <div id="space" style="height:4000px">
+        <div data-turn-key="first" data-content-search-turn-key="fallback-turn-0" style="padding-top:80px"><div data-user-message-bubble="true">Same</div></div>
+        <div data-turn-key="second" style="padding-top:1500px"><div data-user-message-bubble="true">Same</div></div>
+      </div>
+    </div>`;
+  const start = async () => {
+    const {page, context} = await contentPage({html:layout, items:[]});
+    await page.evaluate(async () => {
+      window.jump = id => window.sendToContent({type:'rewind:scroll-to', item:{id, text:'Same', position:id === 'first' ? 0 : null}});
+      window.shift = () => {
+        document.querySelector('#space').style.height = '5193px';
+        document.querySelector('#thread').scrollTop = 1193;
+      };
+      await window.jump('first');
+    });
+    await page.waitForFunction(() => !!document.querySelector('[data-user-message-bubble]').style.outline);
+    return {page, context};
+  };
+  await check('late layout shifts keep the highlighted question in view until the highlight ends', async () => {
+    const {page, context} = await start();
+    const top = () => page.locator('#thread').evaluate(el => el.scrollTop);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.shift());
+    await page.waitForFunction(() => document.querySelector('#thread').scrollTop === 0, null, {timeout:900});
+    await page.evaluate(() => {
+      const first = document.querySelector('[data-turn-key="first"]');
+      first.innerHTML = '<div data-user-message-bubble="true">Same</div>';
+      window.shift();
+    });
+    await page.waitForFunction(() => document.querySelector('#thread').scrollTop === 0, null, {timeout:900});
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.shift());
+    await page.waitForTimeout(250);
+    assert.equal(await top(), 1193);
+    await context.close();
+  });
+  for (const action of ['wheel','touchstart','pointerdown','PageDown','Escape','route','revoke','new jump','different ID']) {
+    await check('no late correction after ' + action, async () => {
+      const {page, context} = await start();
+      await page.evaluate(async action => {
+        if (action === 'route') history.pushState({}, '', '/c/other');
+        else if (action === 'revoke') await window.sendToContent({type:'rewind:state',enabled:false});
+        else if (action === 'new jump') await window.jump('second');
+        else if (action === 'different ID') document.querySelector('[data-turn-key]').dataset.turnKey = 'other';
+        else if (action === 'PageDown' || action === 'Escape') window.dispatchEvent(new KeyboardEvent('keydown',{key:action}));
+        else window.dispatchEvent(new Event(action));
+        if (action !== 'new jump') window.shift();
+      }, action);
+      await page.waitForTimeout(320);
+      const top = await page.locator('#thread').evaluate(el => el.scrollTop);
+      if (action === 'new jump') assert.ok(top > 1300);
+      else assert.equal(top,1193);
+      await context.close();
+    });
+  }
 }

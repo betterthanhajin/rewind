@@ -17,7 +17,7 @@
   let routeVersion = 0;
   let routeReadyAt = 0;
   let saveQueue = Promise.resolve();
-  let jumpVersion = 0;
+  let currentJump;
   let pendingCheck = null;
   let owners = new WeakMap();
   const offsets = new Map();
@@ -27,7 +27,7 @@
       path = location.pathname;
       offsets.clear();
       routeVersion++;
-      jumpVersion++;
+      currentJump?.abort();
       routeReadyAt = Date.now() + 700;
       window.setTimeout(() => {
         void refresh().then(handlePendingJump).catch(console.error);
@@ -151,39 +151,82 @@
 
   const findTarget = (entries, target) => {
     const exact = entries.find(e => e.item.id === target.id && (!target.text || e.item.text === normalizeText(target.text)));
-    if (exact) return exact.element;
+    if (exact) return exact;
     // Stable IDs can change across ChatGPT DOM versions. Only use unambiguous text fallback.
     if (!target.text) return null;
     const matches = entries.filter(e => e.item.text === normalizeText(target.text));
     // A single visible duplicate may be far from the stored turn in a virtualized thread.
     if (Number.isFinite(target.position)) {
       const samePosition = matches.filter(e => e.item.position === target.position);
-      return samePosition.length === 1 ? samePosition[0].element : null;
+      return samePosition.length === 1 ? samePosition[0] : null;
     }
     return null; // Without a position, the exact ID is the only reliable match.
   };
-  const reveal = element => {
-    element.scrollIntoView({ behavior: 'auto', block: 'center' });
-    const old = element.style.outline;
-    element.style.outline = '2px solid rgba(80, 80, 80, 0.55)';
-    window.setTimeout(() => { element.style.outline = old; }, 1400);
+  const inView = element => {
+    if (!element.isConnected) return false;
+    const rect = element.getBoundingClientRect();
+    const frame = scrollContainer(element)?.getBoundingClientRect();
+    const top = Math.max(0, frame?.top ?? 0);
+    const bottom = Math.min(innerHeight, frame?.bottom ?? innerHeight);
+    // A question taller than the viewport cannot fit in full.
+    const visible = Math.min(rect.bottom, bottom) - Math.max(rect.top, top);
+    return visible > 0 && visible >= Math.min(rect.height, bottom - top) - 1;
+  };
+
+  const reveal = ({ element, item }, active, controller) => {
+    const highlight = '2px solid rgba(80, 80, 80, 0.55)';
+    const center = el => el.scrollIntoView({ behavior: 'instant', block: 'center' });
+    let old = element.style.outline;
+    center(element);
+    element.style.outline = highlight;
+
+    // Lazy rendering can shift the scroll anchor after the initial jump. Only
+    // correct during the highlight, without delaying the response to the panel.
+    const duration = 1400;
+    const end = performance.now() + duration;
+    const timer = window.setTimeout(() => controller.abort(), duration);
+    const check = window.setInterval(() => {
+      if (!active() || document.hidden || performance.now() >= end) return controller.abort();
+      if (inView(element)) return;
+      // The initial lookup may use a legacy position. Never follow a different
+      // turn with the same position and text after identifying the actual turn.
+      const match = collect().find(e => e.item.id === item.id && e.item.text === item.text)?.element;
+      if (!match) return; // A virtualized turn may briefly be unmounted.
+      if (match !== element) {
+        element.style.outline = old;
+        element = match;
+        old = element.style.outline;
+        element.style.outline = highlight;
+      }
+      if (!inView(element)) center(element);
+    }, 120);
+    controller.signal.addEventListener('abort', () => {
+      window.clearTimeout(timer);
+      window.clearInterval(check);
+      element.style.outline = old;
+    }, { once: true });
   };
 
   const findAndScroll = async (requested, expectedId = conversationId()) => {
     syncRoute();
     const version = routeVersion;
-    const token = ++jumpVersion;
-    let cancelled = false;
-    const cancel = () => { cancelled = true; };
+    currentJump?.abort();
+    const controller = new AbortController();
+    currentJump = controller;
+    const { signal } = controller;
+    const cancel = () => controller.abort();
+    let highlighted = false;
     const onKey = event => {
       if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Escape', ' '].includes(event.key)) cancel();
     };
-    window.addEventListener('wheel', cancel, { passive: true });
-    window.addEventListener('touchstart', cancel, { passive: true });
-    window.addEventListener('keydown', onKey);
+    const options = { signal, passive: true, capture: true };
+    window.addEventListener('wheel', cancel, options);
+    window.addEventListener('touchstart', cancel, options);
+    window.addEventListener('pointerdown', cancel, options);
+    window.addEventListener('keydown', onKey, options);
     const active = () => {
       syncRoute();
-      return enabled && !cancelled && token === jumpVersion && version === routeVersion && conversationId() === expectedId;
+      return enabled && !signal.aborted && version === routeVersion && conversationId() === expectedId;
     };
     try {
       let target = typeof requested === 'string' ? { id: requested } : requested;
@@ -201,7 +244,12 @@
       }
       if (!active()) return false;
       let found = findTarget(entries, target);
-      if (found) { reveal(found); return true; }
+      const show = entry => {
+        reveal(entry, active, controller);
+        highlighted = true;
+        return true;
+      };
+      if (found) return show(found);
       const container = scrollContainer(entries[0]?.element);
       if (!container) return false;
       const positions = entries.map(e => e.item.position).filter(p => p !== null);
@@ -259,7 +307,10 @@
           if (!active()) return false;
           entries = collect();
           found = findTarget(entries, target);
-          if (found) { reveal(found); void saveCurrentItems().catch(console.error); return true; }
+          if (found) {
+            void saveCurrentItems().catch(console.error);
+            return show(found);
+          }
           const nextSignature = entries.map(e => e.item.id).join('|');
           unchanged = Math.abs(container.scrollTop - before) < 1 && signature === nextSignature ? unchanged + 1 : 0;
           signature = nextSignature;
@@ -270,9 +321,7 @@
       }
       return false;
     } finally {
-      window.removeEventListener('wheel', cancel);
-      window.removeEventListener('touchstart', cancel);
-      window.removeEventListener('keydown', onKey);
+      if (!highlighted) cancel();
     }
   };
 
@@ -335,7 +384,7 @@
     if (enabled === next) return;
     enabled = next;
     routeVersion++;
-    jumpVersion++;
+    currentJump?.abort();
     if (!enabled) {
       observer.disconnect();
       window.clearTimeout(updateTimer);
