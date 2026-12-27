@@ -43,6 +43,42 @@ test('merge missing turns by ID and preserve local titles, notes, tags and unrel
   assert.deepEqual(planRestore(merged,copy()).writes,{});
 });
 
+const unnumbered = (...ids) => ids.map((id, i) => ({ id, text: id, title: id, position: null, index: i + 1 }));
+const questionIds = items => items.map(item => item.id);
+
+test('partial restore places missing unnumbered turns around shared IDs and re-exports that order', () => {
+  const local = { [key]: { ...chat, items: unnumbered('B', 'D') } };
+  const backup = copy({ [key]: { ...chat, items: unnumbered('A', 'B', 'C', 'D', 'E', 'F') } });
+  const { writes, added, skipped } = planRestore(local, backup);
+  const merged = { ...local, ...writes };
+  assert.deepEqual(added, { questions: 4, pins: 0 });
+  assert.deepEqual(skipped, { questions: 2, pins: 0 });
+  assert.deepEqual(questionIds(readConversations(merged)[0].items), ['A', 'B', 'C', 'D', 'E', 'F']);
+  assert.deepEqual(questionIds(copy(merged).conversations[0].items), ['A', 'B', 'C', 'D', 'E', 'F']);
+  assert.deepEqual(planRestore(merged, backup).writes, {});
+});
+
+test('partial restore keeps local turn order and content when backup anchors disagree', () => {
+  const [c, x, a] = unnumbered('C', 'X', 'A');
+  const edited = { ...a, text: 'Edited locally', title: 'Edited locally' };
+  const local = { [key]: { ...chat, items: [c, x, edited] } };
+  const backup = copy({ [key]: { ...chat, items: unnumbered('A', 'B', 'C', 'D') } });
+  const { writes } = planRestore(local, backup);
+  const [result] = readConversations({ ...local, ...writes });
+  assert.deepEqual(questionIds(result.items), ['B', 'C', 'X', 'A', 'D']);
+  assert.deepEqual(result.items[3], { ...edited, index: 4 });
+});
+
+test('numbered turns keep sorting by position while unnumbered turns use shared IDs', () => {
+  const [a, c] = unnumbered('A', 'C');
+  const [, b] = unnumbered('A', 'B');
+  const middle = { ...first, id: 'middle', position: 2 };
+  const local = { [key]: { ...chat, items: [last, a, c] } };
+  const backup = copy({ [key]: { ...chat, items: [first, middle, last, a, b, c] } });
+  const { writes } = planRestore(local, backup);
+  assert.deepEqual(questionIds(writes[key].items), ['first', 'middle', 'last', 'A', 'B', 'C']);
+});
+
 test('same question can recover a missing pin but an existing pin always wins', () => {
   assert.deepEqual(planRestore({[key]:chat},copy()).writes,{[pin.key]:pin});
   assert.deepEqual(planRestore({[pin.key]:pin},copy()).writes,{[key]:chat});

@@ -1,7 +1,7 @@
 import { getRecords } from './lib/library';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { conversationPath, readConversations, type Conversation, type OutlineItem } from './lib/conversations';
-import { readPins, type Pin } from './lib/pins';
+import { PIN_PREFIX, readPins } from './lib/pins';
 
 const getCurrentTab = async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
 const createPendingJump = (conversationId: string, item: OutlineItem) => ({ conversationId, item, createdAt: Date.now() });
@@ -11,8 +11,10 @@ export function useLibrary() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   // Long replies can leave the tab with no mounted questions. Keep the
   // saved outline only for the tab and route that answered the last request.
-  const currentConversation = current?.outline ?? conversations.find(chat => chat.id === current?.id) ?? null;
-  const [pins, setPins] = useState<Pin[]>([]);
+  // A restore can update the saved conversation without changing the page.
+  const currentConversation = conversations.find(chat => chat.id === current?.id) ?? current?.outline ?? null;
+  const [pinRecords, setPinRecords] = useState<Record<string, unknown>>({});
+  const pins = useMemo(() => readPins(pinRecords), [pinRecords]);
   const libraryRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
@@ -24,7 +26,8 @@ export function useLibrary() {
       const data = await getRecords();
       if (request !== libraryRequest.current) return;
       setConversations(readConversations(data));
-      setPins(readPins(data));
+      // Keep original values for conflict checks, including pre-folder pins.
+      setPinRecords(Object.fromEntries(Object.entries(data).filter(([key]) => key.startsWith(PIN_PREFIX))));
     } catch { setNotice('저장한 대화를 읽지 못했어요. Rewind를 다시 열어 주세요.'); }
   }, []);
 
@@ -126,5 +129,5 @@ export function useLibrary() {
     }
   };
 
-  return { conversations, currentConversation, pins, loading, notice, setNotice, openConversation, refreshConversations };
+  return { conversations, currentConversation, pins, pinRecords, loading, notice, setNotice, openConversation, refreshConversations };
 }

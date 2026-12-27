@@ -92,6 +92,45 @@ function findTurn(items: OutlineItem[]) {
   };
 }
 
+function mergeRestoredTurns(previous: OutlineItem[], incoming: OutlineItem[]) {
+  const find = findTurn(previous);
+  const localIndexes = new Map(previous.map((item, index) => [item.id, index]));
+  const insertions = new Map<number, OutlineItem[]>();
+  const numbered: OutlineItem[] = [];
+  let added = 0;
+  let before = previous.length;
+
+  // Insert unnumbered turns before the earliest local anchor that follows them
+  // in the backup. Preserve both local order and the order of restored turns.
+  for (let index = incoming.length - 1; index >= 0; index--) {
+    const item = incoming[index];
+    const local = find(item);
+    if (local) {
+      if (item.position === null && local.position === null) {
+        before = Math.min(before, localIndexes.get(local.id)!);
+      }
+    } else {
+      added++;
+      if (item.position === null) {
+        const group = insertions.get(before) ?? [];
+        group.push(item);
+        insertions.set(before, group);
+      } else {
+        numbered.push(item);
+      }
+    }
+  }
+  if (!added) return { items: previous, added };
+
+  const items = previous.flatMap((item, index) => {
+    const group = insertions.get(index);
+    return group ? [...group.reverse(), item] : item;
+  }).concat(insertions.get(previous.length)?.reverse() ?? [], numbered.reverse())
+    .sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))
+    .map((item, index) => ({ ...item, index: index + 1 }));
+  return { items, added };
+}
+
 export function planRestore(data: Record<string, unknown>, file: Backup) {
   const writes: Record<string, Conversation | Pin> = {};
   const added = { questions: 0, pins: 0 };
@@ -102,18 +141,13 @@ export function planRestore(data: Record<string, unknown>, file: Backup) {
     const key = STORAGE_PREFIX + incoming.id;
     const current = chats.get(incoming.id);
     if (!current && Object.hasOwn(data, key)) throw new Error('Unreadable local conversation');
-    const previous = current?.items ?? [];
-    const find = findTurn(previous);
-    const extra = incoming.items.filter(item => !find(item));
-    skipped.questions += incoming.items.length - extra.length;
-    if (!extra.length) continue;
-    const items = [...previous, ...extra]
-      .sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))
-      .map((item, index) => ({ ...item, index: index + 1 }));
+    const { items, added: restored } = mergeRestoredTurns(current?.items ?? [], incoming.items);
+    skipped.questions += incoming.items.length - restored;
+    if (!restored) continue;
     const merged = { ...(current ?? incoming), items };
     writes[key] = merged;
     chats.set(incoming.id, merged);
-    added.questions += extra.length;
+    added.questions += restored;
   }
 
   const existing = pinIndex([...chats.values()], readPins(data));

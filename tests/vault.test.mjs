@@ -48,3 +48,21 @@ test('inserting unnumbered items around an anchor preserves other saved question
   assert.deepEqual(updated.items.map(item => item.id), ['first', 'A', 'B', 'C', 'D', 'E']);
   assert.equal(updated.items[0].position, 0);
 });
+
+test('separate text-only occurrences survive repeated snapshots, even without numeric positions', () => {
+  const items = ['fallback-text-hash-0', 'fallback-text-hash-1'].map(turn);
+  const snapshot = { ...sample, items };
+  const first = mergeConversation(null, snapshot);
+  assert.deepEqual(first.items.map(t => t.id), ['fallback-text-hash-0', 'fallback-text-hash-1']);
+  assert.equal(mergeConversation(first, snapshot), first);
+  const next = mergeConversation(first, { ...sample, items: [turn('different-turn')] });
+  assert.equal(next.items.length, 3);
+});
+
+test('only a stable ID with a matching numbered turn replaces a missing fallback', () => {
+  const old = { ...turn('fallback-0-hash-0'), position: 0 };
+  const stable = { ...turn('new-id'), position: 0 };
+  const saved = mergeConversation(null, { ...sample, items: [old] });
+  assert.deepEqual(mergeConversation(saved, { ...sample, items: [stable] }).items.map(t => t.id), ['new-id']);
+  assert.equal(mergeConversation(saved, { ...sample, items: [old, stable] }).items.length, 2);
+});

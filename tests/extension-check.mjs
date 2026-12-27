@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
 import { chromium } from 'playwright';
+import { checkPinEdits, checkPinOnly, checkRestoredOutline } from './pin-edits.mjs';
 import { checkLongThread } from './long-thread.mjs';
 import { checkConcurrentRestore } from './restore-concurrency.mjs';
 
@@ -203,13 +204,15 @@ try {
   console.log('PASS browser restart, alias search, new tab and jump to the second turn');
   await reopened.getByRole('searchbox').fill('');
   // Simulate an earlier version closing between the two writes of a fallback migration.
-  await reopened.evaluate(async () => {
+  const legacyWrite = await reopened.evaluate(async () => {
     const rows = (await chrome.runtime.sendMessage({type:'rewind:list'})).records;
     const pin = Object.values(rows).find(value => value.alias === '출시 점검');
     const item = { ...pin.item, id:'fallback-2-legacy-0' };
     const key = 'rewind:pin:' + JSON.stringify([pin.id, item.id]);
-    await chrome.runtime.sendMessage({type:'rewind:write', values:{ [key]: { ...pin, key, item, alias:'이전 이름' } }});
+    return chrome.runtime.sendMessage({type:'rewind:write', expected:{ [key]:null },
+      values:{ [key]: { ...pin, key, item, alias:'이전 이름' } }});
   });
+  assert.equal(legacyWrite.committed, true);
   // Reopening the panel ensures the new storage snapshot is loaded before unpinning.
   await reopened.reload();
   await reopened.locator('.pinned').getByText('출시 점검').waitFor();
@@ -361,6 +364,9 @@ try {
   console.log('PASS revoke, stop open tabs, resume and explicitly delete records');
   await checkConcurrentRestore(context, restored, backup, records);
   await checkLongThread(context, restored, records);
+  await checkPinEdits(context, restored, records);
+  await checkPinOnly(restored, records);
+  await checkRestoredOutline(context, restored, records);
   assert.deepEqual(errors, []);
 } finally {
   await context?.close();

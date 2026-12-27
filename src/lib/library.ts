@@ -24,8 +24,11 @@ export async function commitRestore(values: Records, revision: string) {
   return committed;
 }
 
-export const writeRecords = (values: Records, remove: string[] = []) =>
-  send('rewind:write', { values, remove });
+export async function writeRecords(expected: Records, values: Records, remove: string[] = []) {
+  const { committed } = await send('rewind:write', { expected, values, remove });
+  if (typeof committed !== 'boolean') throw new Error('Invalid pin edit response');
+  return committed;
+}
 
 // Probe with a read only. A late worker response must never apply a consent choice after a timeout.
 export async function workerReady() {

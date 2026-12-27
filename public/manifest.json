@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rewind",
-  "version": "0.12.4",
+  "version": "0.12.5",
   "description": "동의하면 패널을 닫아도 ChatGPT에서 본 내 질문과 대화 제목, 주소를 이 기기에 자동으로 암호화해 저장해요. 질문을 검색하고 고정해 원문으로 돌아가세요.",
   "permissions": [
     "sidePanel",

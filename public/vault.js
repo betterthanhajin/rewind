@@ -179,11 +179,18 @@ const merge = (saved, current, order) => {
       map.set(item.id, { ...item, position: Number.isFinite(item.position) ? item.position : null });
     }
   }
+  // Equal text and two unknown positions cannot identify the same turn.
+  const visible = new Set(current.map(item => item.id));
+  const fallbacks = new Map();
+  for (const old of map.values()) {
+    if (old.position === null || !old.id.startsWith('fallback-') || visible.has(old.id)) continue;
+    fallbacks.set(old.position, fallbacks.has(old.position) ? null : old);
+  }
   for (const item of current) {
-    // Migrate old fallback IDs when a stable DOM ID becomes available.
-    const aliases = [...map.values()].filter(old => old.id !== item.id && old.id.startsWith('fallback-') &&
-      normalizeText(old.text) === item.text && old.position === item.position);
-    if (aliases.length === 1) map.delete(aliases[0].id);
+    const old = fallbacks.get(item.position);
+    if (old && !item.id.startsWith('fallback-') && normalizeText(old.text) === item.text) {
+      map.delete(old.id);
+    }
     map.set(item.id, item);
   }
   const items = [...map.values()].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));

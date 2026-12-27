@@ -67,11 +67,19 @@ async function panelRequest(message, enabled) {
     return { committed: true };
   }
   if (message.type === 'rewind:write') {
+    const expected = message.expected;
     const keys = [...Object.keys(message.values), ...(message.remove ?? [])];
-    if (!keys.every(key => key.startsWith('rewind:pin:'))) throw new Error('Pin edits only');
+    if (!keys.every(key => key.startsWith('rewind:pin:') && expected && Object.hasOwn(expected, key))) {
+      throw new Error('Expected pin values required');
+    }
+    // Compare and commit inside the same queue slot. Unrelated snapshots are harmless.
+    for (const [key, original] of Object.entries(expected)) {
+      if (!key.startsWith('rewind:pin:')) throw new Error('Pin edits only');
+      if (JSON.stringify(vault.record(key) ?? null) !== JSON.stringify(original)) return { committed: false };
+    }
     await vault.write(message.values, message.remove);
     changed();
-    return {};
+    return { committed: true };
   }
   throw new Error('Invalid command');
 }

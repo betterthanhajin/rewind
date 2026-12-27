@@ -228,7 +228,7 @@ try {
             await chrome.storage.local.set(values);
             for(const key of remove)await chrome.storage.local.remove(key);
             revision++;
-            return {};
+            return {committed:true};
           }
           throw new Error('Unexpected message: '+type);
         }},

@@ -45,7 +45,7 @@ function Match({ text, keyword }: { text: string; keyword: string }) {
 }
 
 export default function App() {
-  const { currentConversation: current, conversations, pins, loading, notice, setNotice,
+  const { currentConversation: current, conversations, pins, pinRecords, loading, notice, setNotice,
     openConversation, refreshConversations } = useLibrary();
   const history = useHistory();
   const [search, setSearch] = useState('');
@@ -162,7 +162,9 @@ export default function App() {
       </Section>}
       <footer><Icon name="lock" size={13} />이 Chrome 프로필에만 저장해요.</footer>
     </>}
-    {edit && <PinDialog target={edit} choices={choices} onClose={() => setEdit(null)} refresh={refreshConversations} />}
+    {edit && <PinDialog target={edit} choices={choices} pinRecords={pinRecords}
+      indexed={conversations.some(chat => chat.id === edit.conversation.id && chat.items.some(item => item.id === edit.item.id))}
+      onClose={() => setEdit(null)} refresh={refreshConversations} />}
     {settings && <Settings history={history} refresh={refreshConversations} onClose={() => setSettings(false)} />}
   </main>;
 }

@@ -1,18 +1,18 @@
 # Rewind 스토어 제출 전 확인
 
-이 자료는 0.12.4 한국어판 검토용입니다. 업로드와 심사 요청, 공개는 별도의 결정입니다.
+이 자료는 0.12.5 한국어판 검토용입니다. 업로드와 심사 요청, 공개는 별도의 결정입니다.
 
 ## 먼저 해결할 사항
 
-1. 개인정보 처리방침의 공개 주소 후보는 `https://github.com/betterthanhajin/rewind/blob/master/PRIVACY.md`입니다. GitHub 기본 브랜치에 문서가 반영된 뒤 로그아웃 상태에서 [프로젝트 첫 화면](https://github.com/betterthanhajin/rewind)의 **개인정보 처리방침**을 눌러 확인하세요. 버전 0.12.4의 본문과 제한적 사용 안내가 바로 보이고 `PRIVACY.md`와 내용이 일치할 때만 대시보드에 주소를 입력하세요. 임시 터널, 검토용 HTML, PR 주소는 사용하지 마세요. [개인정보 처리방침 요건](https://developer.chrome.com/docs/webstore/program-policies/privacy)과 [제한적 사용 정책](https://developer.chrome.com/docs/webstore/program-policies/limited-use)을 참고하세요.
-2. 스토어 요약과 상세 설명 첫 부분, 실제 설치 단계에서 [고지 및 동의 요건](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements)을 확인하세요. 0.12.4는 새로 설치하거나 0.11.0 이하에서 업데이트한 뒤 동의를 받아요. 0.12.0부터 0.12.3까지의 버전에서 업데이트하면 동의 상태를 유지합니다. 동의하면 패널을 닫아도 질문을 저장합니다. Chrome 방문 기록은 따로 연결합니다.
-3. [사용자 데이터 FAQ 9번](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)에 따라 보관 중 암호화 범위를 검토하세요. 0.12.4는 질문과 고정을 암호화합니다. 키가 같은 Chrome 프로필에 있어 프로필 사용자는 기록을 열 수 있습니다. 이동 요청은 메모리에서만 처리합니다. 동의 전의 이전 버전 기록, 마크다운과 사용자가 암호화를 끄고 저장한 JSON은 평문입니다.
+1. 개인정보 처리방침의 공개 주소 후보는 `https://github.com/betterthanhajin/rewind/blob/master/PRIVACY.md`입니다. GitHub 기본 브랜치에 문서가 반영된 뒤 로그아웃 상태에서 [프로젝트 첫 화면](https://github.com/betterthanhajin/rewind)의 **개인정보 처리방침**을 눌러 확인하세요. 버전 0.12.5의 본문과 제한적 사용 안내가 바로 보이고 `PRIVACY.md`와 내용이 일치할 때만 대시보드에 주소를 입력하세요. 임시 터널, 검토용 HTML, PR 주소는 사용하지 마세요. [개인정보 처리방침 요건](https://developer.chrome.com/docs/webstore/program-policies/privacy)과 [제한적 사용 정책](https://developer.chrome.com/docs/webstore/program-policies/limited-use)을 참고하세요.
+2. 스토어 요약과 상세 설명 첫 부분, 실제 설치 단계에서 [고지 및 동의 요건](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements)을 확인하세요. 0.12.5는 새로 설치하거나 0.11.0 이하에서 업데이트한 뒤 동의를 받아요. 0.12.0부터 0.12.4까지의 버전에서 업데이트하면 동의 상태를 유지합니다. 동의하면 패널을 닫아도 질문을 저장합니다. Chrome 방문 기록은 따로 연결합니다.
+3. [사용자 데이터 FAQ 9번](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)에 따라 보관 중 암호화 범위를 검토하세요. 0.12.5는 질문과 고정을 암호화합니다. 키가 같은 Chrome 프로필에 있어 프로필 사용자는 기록을 열 수 있습니다. 이동 요청은 메모리에서만 처리합니다. 동의 전의 이전 버전 기록, 마크다운과 사용자가 암호화를 끄고 저장한 JSON은 평문입니다.
 4. 시연용 Chrome 프로필에서 실제 ChatGPT 동작을 확인하세요. 임시 프로필과 예시 대화 검사는 통과했지만 로그인한 실서비스와 도구 모음 클릭은 별도 확인이 필요합니다. 계정 정보, 실제 대화, 개인 백업을 검토 자료로 보내지 마세요.
 
 ## 대시보드 입력 순서
 
 - [개발자 등록](https://developer.chrome.com/docs/webstore/register) 여부와 연락처를 확인하세요. 처음 등록할 때는 약관 동의와 일회성 등록비 결제가 필요합니다. 계정 상태와 결제 여부는 이 자료에서 확인하지 않았습니다.
-- [패키지 준비](https://developer.chrome.com/docs/webstore/prepare) 단계에는 `rewind-0.12.4.zip`만 사용하세요. 이름과 요약은 manifest에서 읽습니다. 이미 등록한 항목이 있다면 새 항목을 만들기 전에 해당 항목과 버전을 확인하세요.
+- [패키지 준비](https://developer.chrome.com/docs/webstore/prepare) 단계에는 `rewind-0.12.5.zip`만 사용하세요. 이름과 요약은 manifest에서 읽습니다. 이미 등록한 항목이 있다면 새 항목을 만들기 전에 해당 항목과 버전을 확인하세요.
 - [스토어 등록 정보](https://developer.chrome.com/docs/webstore/cws-dashboard-listing)에서 언어는 한국어, [카테고리](https://developer.chrome.com/docs/webstore/best-practices)는 개인 작업을 정리하는 기능에 맞춰 Workflow & Planning을 제안합니다. 상세 설명은 `description.ko.txt`를 붙여 넣으세요. 프로젝트와 지원 주소는 `dashboard.json`에 있습니다. 공식 사이트 소유권을 확인하지 못하면 홈페이지 칸은 비워 두세요.
 - [이미지](https://developer.chrome.com/docs/webstore/images)는 `images/icon-128.png`와 `01`부터 `05`까지 순서대로 준비했습니다. 1280×800 화면 5장은 ZIP의 실제 패널 페이지를 임시 프로필에서 예시 데이터로 캡처해 설명을 덧붙였습니다. 선택 항목인 440×280 소형 타일과 1400×560 대형 타일은 `promo-440.png`와 `promo-1400.png`입니다.
 - [개인정보 항목](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy)은 `dashboard.json`의 단일 목적, 권한 사유, 원격 코드 답변과 아래 데이터 항목을 대조하세요. 인증 문구는 개발자가 직접 검토하고 확인하세요.
@@ -24,7 +24,7 @@
 
 대시보드에 표시되는 최신 정의와 아래 동작을 대조하세요. 서버로 보내지 않아도 기기에서 처리하는 데이터가 있습니다. ‘수집 없음’으로 일괄 답하지 마세요. 이 표는 개발자의 최종 인증을 대신하지 않습니다.
 
-| 항목 | 0.12.4의 동작과 권장 검토 |
+| 항목 | 0.12.5의 동작과 권장 검토 |
 | --- | --- |
 | 웹사이트 콘텐츠 | 신고 대상입니다. 대화 제목, 사용자의 질문 본문, 식별 정보와 위치를 읽어 저장합니다. |
 | 웹 기록 | 신고 대상입니다. 열린 대화 주소를 저장하며 선택 권한을 켜면 방문 제목, 주소와 시각도 조회합니다. |
@@ -47,4 +47,6 @@
 - [ ] 방문 기록 연결을 거절하고도 저장한 질문이 검색되는지 확인하세요. 연결한 뒤 최근 방문과 제목 검색을 확인하고 다시 해제하세요.
 - [ ] 복원할 내용을 확인하는 동안 다른 탭에서 같은 대화에 질문을 추가해 보세요. 미리보기를 다시 확인한 뒤 복원하면 새 질문과 백업의 질문이 모두 남아야 합니다.
 - [ ] 예시 데이터로 암호화 백업을 만들고 별도 프로필에서 열어 보세요. 틀린 비밀번호, 중복 복원, 마크다운 링크 기본 제외, 고정 해제 시 메모 삭제 안내를 확인하세요.
+- [ ] 두 창에서 같은 고정을 수정할 때 먼저 저장한 메모가 남는지 확인하세요. 고정만 복원한 질문은 해제 전에 검색 결과에서 사라진다고 안내하는지 확인하세요.
+- [ ] 일부만 저장된 대화에 백업을 복원하고, 패널을 다시 열지 않아도 목차에 빠진 질문이 순서대로 보이는지 확인하세요.
 - [ ] 개인정보 처리방침과 대시보드 답변을 최종 패키지와 다시 비교하세요. 제품을 수정했다면 자료와 화면을 다시 생성하세요.

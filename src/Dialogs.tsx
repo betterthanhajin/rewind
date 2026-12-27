@@ -1,7 +1,7 @@
 import { writeRecords } from './lib/library';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
-import { ALIAS_LIMIT, createPin, parseTags, type pinChoices, type ResolvedPin } from './lib/pins';
+import { ALIAS_LIMIT, createPin, parseTags, pinKey, type pinChoices, type ResolvedPin } from './lib/pins';
 import type { Conversation, OutlineItem } from './lib/conversations';
 
 type Close = { onClose: () => void };
@@ -29,10 +29,16 @@ export function Dialog({ title, onClose, children, focusNote, busy }: Close & {
 
 export type EditTarget = { conversation: Pick<Conversation, 'id' | 'url' | 'title'>; item: OutlineItem; pin?: ResolvedPin; focusNote?: boolean };
 
-export function PinDialog({ target, choices, refresh, onClose }: Close & {
+export function PinDialog({ target, choices, pinRecords, indexed, refresh, onClose }: Close & {
   target: EditTarget; choices: ReturnType<typeof pinChoices>; refresh: () => Promise<void>;
+  pinRecords: Record<string, unknown>; indexed: boolean;
 }) {
   const { conversation, item, pin } = target;
+  // Freeze both the original keys and the destination when a temporary ID resolves.
+  const [expected] = useState(() => {
+    const originals = Object.fromEntries((pin?.storageKeys ?? []).map(key => [key, pinRecords[key]]));
+    return { [pinKey(conversation.id, item.id)]: null, ...originals };
+  });
   const [alias, setAlias] = useState(pin?.alias ?? '');
   const [note, setNote] = useState(pin?.note ?? '');
   const [confirmUnpin, setConfirmUnpin] = useState(false);
@@ -41,25 +47,27 @@ export function PinDialog({ target, choices, refresh, onClose }: Close & {
   const selected = parseTags(tags);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const hasNote = !!(pin?.note || note.trim());
 
   async function save(remove: boolean) {
     if (pending) return;
     setError('');
-    if (remove && !confirmUnpin && (pin?.note || note.trim())) {
+    if (remove && !confirmUnpin && (hasNote || !indexed)) {
       setConfirmUnpin(true);
       return;
     }
     setPending(true);
     try {
-      if (remove && pin) {
-        await writeRecords({}, pin.storageKeys);
-      } else {
-        const next = createPin(conversation, item, alias, pin?.pinnedAt, {folder, tags: selected, note});
-        // A resolved fallback can have a newer ID than the original stored key.
-        const legacy = pin?.storageKeys.filter(key => key !== next.key);
-        await writeRecords({ [next.key]: next }, legacy);
-      }
+      const next = remove ? null : createPin(conversation, item, alias, pin?.pinnedAt, {folder, tags: selected, note});
+      const obsolete = pin?.storageKeys.filter(key => key !== next?.key);
+      const committed = await writeRecords(expected, next ? { [next.key]: next } : {}, obsolete);
       await refresh();
+      if (!committed) {
+        setConfirmUnpin(false);
+        setPending(false);
+        setError('다른 창에서 고정이 바뀌었어요. 입력한 내용을 복사한 뒤 편집창을 닫고 다시 열어 주세요.');
+        return;
+      }
       onClose();
     } catch {
       setPending(false);
@@ -70,17 +78,18 @@ export function PinDialog({ target, choices, refresh, onClose }: Close & {
 
   if (confirmUnpin) {
     const back = () => { setError(''); setConfirmUnpin(false); };
-    return <Dialog key="confirm" title="고정을 해제할까요?" onClose={back}>
-      <p>이 질문에 쓴 메모도 함께 지워져요. 원래 질문은 검색할 수 있어요.</p>
+    return <Dialog key="confirm" title="고정을 해제할까요?" onClose={back} busy={pending}>
+      <p>{hasNote && '이 질문에 쓴 메모도 함께 지워져요. '}
+        {indexed ? '원래 질문은 검색할 수 있어요.' : '이 질문은 고정 목록에만 있어요. 해제하면 Rewind에서 검색할 수 없어요.'}</p>
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button className="secondary" disabled={pending} onClick={back}>계속 편집</button>
-        <button className="remove" disabled={pending} onClick={() => void save(true)}>해제하고 메모 삭제</button>
+        <button className="remove" disabled={pending} onClick={() => void save(true)}>{hasNote ? '해제하고 메모 삭제' : '고정 해제'}</button>
       </div>
     </Dialog>;
   }
 
-  return <Dialog title={pin ? '고정한 질문 편집' : '질문 고정'} onClose={onClose} focusNote={target.focusNote}>
+  return <Dialog title={pin ? '고정한 질문 편집' : '질문 고정'} onClose={onClose} focusNote={target.focusNote} busy={pending}>
     <form onSubmit={event => { event.preventDefault(); void save(false); }}>
       <p className="excerpt">{item.text}</p>
       <label htmlFor="alias">별명</label>
