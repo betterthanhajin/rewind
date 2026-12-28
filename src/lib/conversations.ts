@@ -24,12 +24,19 @@ export const STORAGE_PREFIX = 'rewind:conversation:';
 export function conversationPath(value: string): string | null {
   try {
     const url = new URL(value, 'https://chatgpt.com');
-    if (!['chatgpt.com', 'chat.openai.com'].includes(url.hostname)) return null;
+    if (!['https://chatgpt.com', 'https://chat.openai.com'].includes(url.origin) ||
+        url.username || url.password || url.protocol !== 'https:') return null;
     const match = url.pathname.match(/^\/(?:g\/[^/]+\/)?c\/([^/]+)\/?$/);
     return match ? `/c/${match[1]}` : null;
   } catch {
     return null;
   }
+}
+
+export function conversationUrl(value: string, id: string) {
+  if (conversationPath(value) !== id) return `https://chatgpt.com${id}`;
+  const url = new URL(value, 'https://chatgpt.com');
+  return url.origin + url.pathname;
 }
 
 export function readConversations(data: Record<string, unknown>): Conversation[] {
@@ -55,21 +62,23 @@ export function readConversations(data: Record<string, unknown>): Conversation[]
       .map((item, index) => ({ ...item, index: index + 1 }));
     const updatedAt = typeof record.updatedAt === 'number' && Number.isFinite(record.updatedAt) ? record.updatedAt : 0;
     const latest = previous && previous.updatedAt > updatedAt ? previous : record;
-    byConversation.set(id, { id, title: latest.title || 'ChatGPT conversation',
-      url: conversationPath(latest.url ?? '') === id ? latest.url! : `https://chatgpt.com${id}`,
+    byConversation.set(id, { id, title: typeof latest.title === 'string' && latest.title.trim() ? latest.title : '제목 없는 대화',
+      url: conversationUrl(latest.url ?? '', id),
       updatedAt: Math.max(updatedAt, previous?.updatedAt ?? 0), items: ordered });
   }
   return [...byConversation.values()].sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-export function searchConversations(conversations: Conversation[], query: string): SearchResult[] {
-  const keyword = query.trim().toLocaleLowerCase();
+export function searchConversations(conversations: Conversation[], query: string,
+  extraText?: (conversation: Conversation, item: OutlineItem) => string | undefined): SearchResult[] {
+  const keyword = query.trim().normalize().toLocaleLowerCase();
   if (!keyword) return [];
   return conversations.flatMap<SearchResult>(conversation => {
-    const matches = conversation.items.filter(item => item.text.toLocaleLowerCase().includes(keyword));
+    const matches = conversation.items.filter(item => item.text.normalize().toLocaleLowerCase().includes(keyword) ||
+      extraText?.(conversation, item)?.normalize().toLocaleLowerCase().includes(keyword));
     if (matches.length) return matches.map(item => ({ conversation, item }));
     // A title match is a single conversation result, not every unrelated question.
-    return conversation.title.toLocaleLowerCase().includes(keyword) ? [{ conversation, item: null }] : [];
+    return conversation.title.normalize().toLocaleLowerCase().includes(keyword) ? [{ conversation, item: null }] : [];
   });
 }
 

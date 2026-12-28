@@ -1,88 +1,144 @@
 # Rewind
 
-ChatGPT에서 내가 쓴 질문을 Chrome 사이드 패널에서 검색하고 원래 대화로 돌아갈 수 있습니다.
+긴 ChatGPT 대화에서 예전에 쓴 질문으로 돌아가는 Chrome 확장 프로그램이에요. 사이드 패널에서 질문의 일부를 검색하거나 ‘배포 체크리스트’처럼 직접 붙인 별명을 누르면 해당 질문까지 이동해요.
+
+[설치하기](#설치하기) · [대화가 섞이지 않게 하는 방법](#대화를-구분하는-방법) · [개발과 검증](#개발과-검증)
+
+**동의하고 시작**을 누르면 패널을 닫아도 열린 ChatGPT 탭에 표시된 질문과 대화 제목, 주소를 이 Chrome 프로필에 자동으로 암호화해 저장해요. 같은 프로필을 쓰는 사람은 기록을 볼 수 있어요.
+
+0.11.0 이하에서는 별도 동의 없이 질문을 자동으로 저장해요. 설치한 버전은 `chrome://extensions`에서 확인할 수 있어요.
 
 [개인정보 처리방침](PRIVACY.md) · [문의하기](https://github.com/betterthanhajin/rewind/issues)
 
-**버전에 따라 질문 저장 방식이 다릅니다.** 이 저장소의 0.5.2는 패널을 닫아도 질문을 자동으로 저장하며, 패널을 열면 Chrome 방문 기록에서 ChatGPT 대화를 찾습니다. 0.12.0부터는 동의한 뒤에만 질문을 읽고 암호화해 저장합니다. 설치한 버전은 `chrome://extensions`에서 확인할 수 있습니다.
+## 설치하기
 
-<details>
-<summary>React와 Vite 개발 환경 안내 (영문)</summary>
+데스크톱 Chrome 116 이상에서 사용할 수 있어요.
 
-# React + TypeScript + Vite
+1. 배포용 ZIP을 계속 사용할 폴더에 풀어 주세요. 소스에서 직접 빌드했다면 `dist/`를 쓰세요.
+2. `chrome://extensions`에서 **개발자 모드**를 켜고 **압축해제된 확장 프로그램을 로드합니다**를 누르세요.
+3. `manifest.json`이 들어 있는 폴더를 선택하세요.
+4. 이미 열려 있던 ChatGPT 탭을 새로고침하고 도구 모음에서 Rewind를 누르세요.
+5. 저장할 정보와 사용 방법을 확인하세요. **동의하고 시작**을 눌러야 질문을 읽고 저장해요. **동의하지 않기**를 누르면 자동 저장이 꺼지고 나중에 **동의 내용 보기**에서 다시 선택할 수 있어요.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**기존 버전을 업데이트할 때**는 설치한 폴더에 새 파일을 덮어쓰고 확장 관리 화면에서 Rewind를 새로고침하세요. 파일만 바꾸고 Chrome을 다시 열면 이전 코드가 남을 수 있어요. 업데이트 후에는 ChatGPT 탭도 새로고침하세요. 확장을 삭제하면 이 프로필에 저장한 질문과 별명도 사라져요.
 
-Currently, two official plugins are available:
+0.11.0 이하 버전에서 저장한 질문과 고정은 동의한 뒤 암호화해요. 다시 읽어 원본과 일치하는지 확인한 다음 이전 사본을 지워요. 동의하기 전에는 이전 기록이 암호화되지 않은 채로 남아요. 방문 기록은 직접 다시 연결해 주세요. 0.12.0부터 0.12.4까지의 버전에서 0.12.5로 업데이트하면 동의 여부와 방문 기록 연결 설정이 유지돼요.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+0.12.2부터는 대화를 바꾼 뒤 저장을 켜도 화면 뒤에 남아 있는 이전 대화의 질문을 건너뛰어요. 이전 버전에서 이미 섞인 질문은 자동으로 지우지 않아요. 긴 대화에서 질문 순서가 뒤섞여 있다면 해당 대화를 다시 열고 질문이 보이도록 스크롤해 주세요. 확인한 질문부터 목차 순서를 바로잡아요.
 
-## React Compiler
+0.12.3부터는 긴 답변을 읽는 동안에도 현재 대화에 저장된 질문이 목차에 남아요. 새로고침한 뒤 첫 질문이나 마지막 질문을 누르면 대화의 양끝부터 확인해요. 아직 화면에 불러오지 않은 질문은 목차에 없을 수 있어요.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+0.12.4부터는 질문을 강조하는 1.4초 동안 화면이 바뀌어 질문이 밀리면 같은 질문이 보이도록 다시 맞춰요. 그 뒤에 답변이 더 펼쳐져 질문을 놓쳤다면 목차에서 한 번 더 눌러 주세요.
 
-## Expanding the ESLint configuration
+0.12.5부터는 여러 창에서 같은 고정을 편집할 때 먼저 저장한 내용을 보호해요. 질문에 고유 ID나 순번이 없어도 한 화면에 똑같은 질문이 두 번 나오면 목차에 둘 다 남겨요.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 저장 중단과 기록 삭제
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- **설정 > 동의 철회**를 누르면 열어 둔 탭에서 질문을 읽지 않고 방문 기록 연결도 해제해요. 이미 저장한 기록은 남아요.
+- 동의를 거절하거나 철회한 화면에서 **이 기기 기록 삭제 > 모두 삭제**를 누르면 이전 기록과 암호화 키까지 지워요. ChatGPT의 원문, Chrome 방문 기록과 내려받은 파일은 그대로 남아요.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## 질문 고정하기
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- **현재 대화**나 **검색 결과**에서 질문 오른쪽의 핀을 누르세요. 별명을 입력하고 **고정하기**를 누르면 패널 맨 위에 나타나요. 별명을 비워 두면 질문 내용이 제목이 돼요.
+- **고정한 질문**에서 제목을 누르면 해당 질문으로 이동해요. 핀을 다시 누르면 별명을 바꾸거나 고정을 해제할 수 있어요.
+- 패널에서 `/` 키를 누르면 검색창으로 이동해요. 질문과 별명, 메모, 대화 제목, 폴더 이름, 태그를 검색할 수 있어요. 대화 제목만 일치하면 대화 하나만 표시해요.
+- **설정 > 방문 기록 연결**을 켜면 아직 Rewind에 저장하지 않은 ChatGPT 대화도 찾을 수 있어요. 연결한 상태에서 패널을 열어 두면 새로 방문한 주소가 ChatGPT 대화인지 확인해요. 다른 사이트 주소는 저장하지 않아요. 최근 7일간 방문한 대화를 목록으로 보여 드려요. 그보다 오래된 제목도 검색할 수 있어요.
 
+## 메모 남기기
+
+- 질문 옆의 핀을 누르고 **메모**에 다시 볼 이유나 다음에 할 일을 적어 보세요. 여러 줄로 쓸 수 있어요. **고정하기**나 **저장**을 누르면 이 Chrome 프로필에만 메모가 남아요.
+- 고정 목록과 검색 결과에서 메모 미리보기를 누르면 전체 내용을 읽고 바로 수정할 수 있어요. 질문을 누르면 원래 대화로 이동해요.
+- 메모만 지우려면 내용을 비우고 **저장**을 누르세요. 고정과 별명, 폴더, 태그는 그대로 남아요.
+- 다른 창에서 같은 고정을 먼저 바꾸거나 해제하면 저장과 해제를 멈춰요. 편집창에 남은 내용을 복사한 뒤 창을 닫고 최신 내용을 확인해 주세요.
+- 메모가 있으면 고정을 해제하기 전에 한 번 더 확인해요. **해제하고 메모 삭제**를 누르면 메모도 지워져요. 대화 기록에 저장한 질문은 계속 검색할 수 있어요.
+- 고정만 복원한 질문은 해제하면 검색 결과에서 사라져요. 이때는 메모가 없어도 해제 전에 알려 드려요.
+
+## 폴더와 태그로 정리하기
+
+1. 질문 옆의 핀을 누르세요. **폴더**에 새 이름을 입력하거나 이전에 쓴 이름을 선택하세요. 한 질문은 한 폴더에 넣을 수 있어요.
+2. **태그**에 `배포, 확인 목록`처럼 쉼표로 구분해 입력하세요. 아래에 있는 기존 태그를 누르면 추가하거나 뺄 수 있어요. `React`와 `#react`는 같은 태그로 처리해요.
+3. **고정한 질문**에서 폴더와 태그를 함께 고르면 두 조건에 모두 맞는 질문만 보여요. 필터 옆의 닫기 버튼을 누르면 전체 목록으로 돌아가요. 검색창에서는 필터와 관계없이 전체 기록을 검색해요. 태그로 찾으려면 `#배포`처럼 입력해 보세요.
+
+이전 버전에서 고정한 질문은 그대로 남아요. 폴더를 하나라도 만들면 아직 폴더가 없는 질문을 **미분류**에서 볼 수 있어요. 다른 폴더로 옮기려면 핀을 눌러 폴더 이름을 바꾸고 저장하세요. 마지막 질문을 옮기거나 고정을 해제하면 빈 폴더는 목록에서 사라져요.
+
+## 마크다운으로 내보내기
+
+1. **고정한 질문**에서 **내보내기**를 누르세요. 패널이 좁으면 다운로드 아이콘으로 보여요. 폴더나 태그를 골랐다면 그 조건에 맞는 질문만 목록에 나와요.
+2. 파일에 담을 질문을 고르세요. 처음에는 목록 전체가 선택돼 있어요. 메모를 빼려면 **메모 포함**을 해제하세요. **대화 제목과 링크 포함**을 켜면 원래 대화를 여는 링크도 들어가요. 링크는 대화 안의 특정 질문까지 이동하지는 않아요.
+3. **파일 저장**을 누르면 `Rewind-YYYY-MM-DD.md` 파일을 내려받아요. 질문은 목록 순서대로 담겨요. 각 항목에는 Rewind에 저장된 질문 본문 전체와 별명, 폴더, 태그가 들어가요.
+
+파일은 UTF-8로 저장해요. 마크다운 편집기에서 읽거나 수정할 수 있지만 Rewind에서 기록을 복원하는 용도로는 쓸 수 없어요. 공유하기 전에 질문과 메모에 개인정보가 있는지 확인해 주세요.
+
+## 다른 기기로 기록 옮기기
+
+**0.12.0에서는 복원 중에 저장한 질문과 고정 내용이 사라질 수 있어요.** 먼저 0.12.5로 업데이트해 주세요.
+
+1. 기존 기기에서 **설정 > 백업 파일 저장**을 누르세요. 백업에는 대화 제목과 주소, 모든 질문과 고정 정보가 들어가요. 폴더나 태그로 목록을 좁혀도 전체 기록을 백업해요.
+2. **비밀번호로 보호**가 기본으로 켜져 있어요. 12자 이상의 비밀번호를 두 번 입력하고 **암호화하여 저장**을 누르세요. `Rewind-backup-YYYY-MM-DD.rewind` 파일이 만들어져요.
+3. 새 기기에 파일을 옮기고 **설정 > 파일 불러오기**에서 선택하세요. 백업할 때 정한 비밀번호를 입력하고 **잠금 해제**를 누르세요.
+4. 새로 추가할 질문과 고정, 건너뛸 항목 수를 확인한 뒤 **복원하기**를 누르세요. 이때 취소해도 기존 기록은 그대로예요.
+
+**비밀번호를 잊으면 이 파일은 복원할 수 없어요.** Rewind는 비밀번호를 저장하지 않아요. 원래 기기에 기록이 남아 있다면 새 비밀번호로 다시 백업할 수 있어요.
+
+0.10.0에서 저장한 JSON 파일은 비밀번호 없이 불러올 수 있어요. 새 백업도 **비밀번호로 보호**를 끄고 **암호화 없이 저장**을 누르면 JSON 파일로 저장해요. 이 파일을 가진 사람은 누구나 질문과 메모를 읽을 수 있어요. 암호화에 실패하면 파일을 저장하지 않아요.
+
+같은 대화에 빠진 질문이 있으면 추가해요. 순번이 없는 질문은 기기와 백업에 공통으로 있는 질문을 기준으로 끼워 넣어요. 열어 둔 대화의 목차에도 바로 반영돼요. 이미 고정한 질문은 현재 기기의 별명, 메모, 폴더, 태그를 유지해요. 같은 파일을 다시 불러와도 중복해서 저장하지 않아요. 복원할 항목이 달라지거나 저장 직전에 다른 탭에서 기록이 바뀌면 복원을 멈추고 최신 미리보기를 보여 줘요. 다시 확인한 뒤 **복원하기**를 누르세요.
+
+백업할 수 있는 기록의 크기는 암호화 전 기준으로 최대 16MB예요. Chrome 방문 기록과 연결 설정은 옮기지 않아요. ChatGPT에서 지운 대화나 답변을 복구하는 기능은 없어요.
+
+## 알아 두세요
+
+- 동의 후 ChatGPT 대화를 열면 화면에 불러온 내 질문을 이 Chrome 프로필에 자동으로 저장해요. 패널을 닫아도 저장해요. 아직 불러오지 않은 옛 질문이나 답변 내용은 검색할 수 없어요.
+- ChatGPT에서 대화를 삭제해도 Rewind에 저장한 질문은 남아요. 같은 Chrome 프로필에서 ChatGPT 계정을 바꾸면 이전 계정의 질문도 보여요. 공용 기기에서는 프로필을 분리해 주세요. [개인정보 처리방침](PRIVACY.md)에서 자세한 내용을 확인하세요.
+- 질문을 구분할 ID와 위치 정보가 모두 없으면 핀을 표시하지 않고 대화만 열어요. 긴 대화에서는 최대 15초간 질문을 찾아요. 대화 화면에서 클릭하거나 휠을 움직이거나 화면을 터치하면 자동 이동을 멈춰요. 스크롤 키나 Esc 키를 눌러도 멈춰요. ChatGPT의 페이지 구조가 바뀌거나 대화에 접근할 수 없으면 이동에 실패할 수 있어요.
+
+## 대화를 구분하는 방법
+
+대화를 바꿨는데도 이전 대화가 화면 뒤에 남아 있으면, 페이지 전체에서 찾은 질문이 새 대화에 섞일 수 있어요. [질문을 읽는 코드](public/content.js)는 숨겨진 대화를 건너뛰고, 두 대화가 동시에 보이면 어느 쪽이 현재 대화인지 분명해질 때까지 저장을 미뤄요. [화면 전환 테스트](tests/thread-navigation.mjs)에서는 이전 대화가 숨겨져 있거나 높이가 0인 경우, 두 대화가 잠시 겹치는 경우를 재현해요.
+
+같은 문장을 여러 번 질문해도 별명은 선택한 질문에만 남아야 해요. [고정 정보](src/lib/pins.ts)는 대화와 질문을 함께 식별하고, [반복 질문 테스트](tests/pins.test.mjs)는 나중에 더 정확한 ID가 생겨도 고정한 위치가 유지되는지 확인해요.
+
+## 개발과 검증
+
+React와 TypeScript로 사이드 패널을 만들고 Chrome Manifest V3의 콘텐츠 스크립트로 대화를 읽어요. [설치 정보](public/manifest.json)에서 기본 권한과 선택 권한을 확인할 수 있어요.
+
+Node.js 22.16 이상을 권장해요. 프로젝트 루트에서 실행하세요.
+
+```sh
+npm ci
+npm test
+npm run lint
+npm run package
+npx playwright install chromium
+npm run test:browser
+npm run test:extension
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+- `npm run package`는 타입 검사와 빌드를 마친 뒤 `release/rewind-<버전>.zip`을 만들어요. `package.json`과 `public/manifest.json`의 버전이 다르면 중단해요.
+- `test:browser`는 예시 페이지에서 숨은 대화 제외, 질문 순번이 없는 긴 대화의 목차 정렬과 양방향 이동, 늦게 바뀐 화면에서 질문 위치 보정, 자동 이동 중단, 대화 전환, 방문 기록 권한, 별명과 메모 편집, 폴더와 태그 필터, 마크다운 내보내기 옵션, 오류 처리를 검사해요.
+- `test:extension`은 ZIP을 풀어 두 개의 임시 Chrome 프로필에 확장을 설치해요. 예시 대화로 동의 전 차단, 기록 이전 실패와 재시도, 철회와 삭제, 백업과 복원, 복원 중 다른 탭에서 저장한 질문과 다른 창에서 편집한 메모 보존, 비밀번호 오류, 파일 손상, 중복 방지, 재시작 후 검색과 이동, 고정 동시 편집, 고정만 복원한 질문의 해제 안내, 복원 직후 목차 갱신, 긴 답변 구간의 목차 유지와 새로고침 후 질문 이동을 검사해요. 확장 페이지를 탭으로 열어 검사하므로 도구 모음에서 패널을 여는 동작과 로그인한 ChatGPT 화면은 따로 확인해야 해요.
+- 이미 설치한 Chrome for Testing을 사용하려면 `REWIND_CHROMIUM`에 실행 파일 경로를 지정하세요.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Chrome 웹 스토어 등록 자료
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+`npm run package:store`를 실행하면 설치 ZIP과 등록 자료를 따로 만들어요. Playwright용 Chromium이나 위에서 지정한 Chrome for Testing이 필요해요. 한국어 글꼴이 설치된 환경에서 실행해 주세요.
 
-```
+- `release/rewind-<버전>.zip`은 대시보드의 패키지 탭에 올릴 확장 프로그램이에요.
+- `release/rewind-<버전>-store-kit.zip`에는 스토어 이미지, 등록 문구, 권한 설명, 심사 안내와 개인정보 처리방침이 들어 있어요. [제출 전 확인 사항](store/README.md)을 먼저 읽어 주세요.
+- `release/store-<버전>/review.html`에서는 인터넷 연결 없이 이미지를 넘겨 보고 문구를 복사할 수 있어요. 공개용 개인정보 처리방침은 별도 파일인 `privacy.html`이에요.
 
-</details>
+이미지는 설치 ZIP을 임시 Chrome 프로필에서 실행하고 예시 질문을 넣어 만들어요. 이 명령은 파일을 외부에 올리지 않아요.
+
+### Chrome 프로필의 기록 보호
+
+확장 프로그램의 백그라운드에서 [IndexedDB](https://developer.chrome.com/docs/extensions/develop/concepts/storage-and-cookies)에 기록을 저장해요. 프로필별로 Web Crypto에서 내보낼 수 없는 AES-256-GCM 키를 만들어요. 질문과 고정마다 식별 정보와 내용을 함께 암호화하며, 저장할 때마다 12바이트 초기화 벡터를 새로 만들어요. 저장소에는 임의의 ID와 암호문, 초기화 벡터, 자동 복호화에 필요한 키가 함께 남아요. 프로필 전체에 접근할 수 있는 사람에 대한 잠금 기능은 없어요.
+
+[Chrome Storage](https://developer.chrome.com/docs/extensions/reference/api/storage)의 `local`에는 동의와 방문 기록 연결 여부만 남겨요. 원문 이동 요청은 `session`에 넣고 최대 60초 동안만 유효한 요청으로 처리해요. 기존 버전에서 아직 옮기지 않은 기록은 예외예요.
+
+### 암호화 백업 호환성
+
+`.rewind` 형식 1에서는 한글 비밀번호를 기기 간에 사용할 수 있도록 유니코드 NFC로 정규화한 뒤 UTF-8로 인코딩해요. 비밀번호 앞뒤의 공백도 그대로 사용해요. [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey)로 키를 만들 때 PBKDF2-HMAC-SHA-256을 60만 회 반복해요. 반복 횟수는 [OWASP의 PBKDF2 권장값](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2)을 참고했어요.
+
+백업마다 16바이트의 무작위 솔트와 12바이트의 [초기화 벡터](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams)를 새로 만들어요. AES-256-GCM으로 JSON 전체를 암호화하고 파일 헤더도 인증해요. `tests/encrypted-backup.test.mjs`에서 Node.js의 별도 구현으로 같은 파일을 읽을 수 있는지 검사해요.
+
+Rewind는 OpenAI와 독립적으로 개발한 확장 프로그램이에요.

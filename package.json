@@ -1,19 +1,20 @@
 {
   "name": "rewind",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.12.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser-check.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "package:store": "npm run package && node --experimental-strip-types scripts/store-media.mjs && node scripts/store-kit.mjs",
+    "test:browser": "node tests/browser-check.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "test:extension": "node tests/extension-check.mjs"
   },
   "dependencies": {
-    "chrome": "^0.1.0",
-    "jszip": "^3.10.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
@@ -30,6 +31,8 @@
     "globals": "^17.12.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.69.0",
-    "vite": "^8.3.0"
+    "vite": "^8.3.0",
+    "jszip": "^3.10.2",
+    "playwright": "^1.56.1"
   }
 }
